@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FFQRCG — Free Fucking QR Code Generator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #f7efe1;
+    --cream-deep: #efe3cd;
+    --card: #fffaf1;
+    --border: #e4d6bd;
+    --crust: #c99a5b;
+    --crust-deep: #b8863f;
+    --cocoa: #5a4632;
+    --cocoa-soft: #8a7256;
+    --pink: #e9a7a1;
+    --pink-deep: #d98079;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+      radial-gradient(circle at 15% 20%, #fbf4e6 0%, transparent 45%),
+      radial-gradient(circle at 85% 80%, #f2e6cf 0%, transparent 50%),
+      var(--cream);
+    color: var(--cocoa);
+    font-family: "Inter", -apple-system, sans-serif;
+    padding: 28px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 26px;
+    padding: 28px 34px 24px;
+    width: 100%;
+    max-width: 460px;
+    box-shadow: 0 20px 50px -20px rgba(120, 90, 45, .35), inset 0 1px 0 #fffdf8;
+    position: relative;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--cream-deep);
+    color: var(--crust-deep);
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    padding: 6px 12px;
+    border-radius: 999px;
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-family: "Inter", -apple-system, sans-serif;
+    font-size: 36px;
+    line-height: 1.05;
+    font-weight: 300;
+    margin: 0 0 2px;
+    color: var(--cocoa);
+    letter-spacing: -.02em;
+  }
+  h1 span { color: var(--crust-deep); }
+  p.sub { color: var(--cocoa-soft); font-size: 15px; margin: 6px 0 20px; }
+  label { font-size: 13px; font-weight: 400; color: var(--cocoa-soft); display: block; margin-bottom: 8px; }
+  input[type="text"] {
+    width: 100%;
+    padding: 14px 16px;
+    border-radius: 14px;
+    border: 1.5px solid var(--border);
+    background: #fffefb;
+    color: var(--cocoa);
+    font-size: 15px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input[type="text"]::placeholder { color: #bfae8f; }
+  input[type="text"]:focus {
+    border-color: var(--crust);
+    box-shadow: 0 0 0 4px rgba(201, 154, 91, .18);
+  }
+  .preview {
+    margin: 18px 0;
+    background: none;
+    border: none;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 168px;
+  }
+  .preview svg { width: 160px; height: 160px; display: block; }
+  .placeholder { color: #c3b291; font-size: 14px; text-align: center; font-weight: 600; }
+  .placeholder .em { font-size: 28px; display: block; margin-bottom: 6px; }
+  .row { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .row label { margin: 0; }
+  .label-wrap { display: flex; align-items: center; gap: 7px; }
+
+  /* Info icon + tooltip */
+  .info {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--crust);
+    cursor: help;
+  }
+  .info svg { width: 18px; height: 18px; }
+  .info:hover, .info:focus { color: var(--crust-deep); outline: none; }
+  .tooltip {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 50%;
+    transform: translateX(-50%) translateY(4px);
+    width: 250px;
+    background: var(--cocoa);
+    color: #fff5e6;
+    font-size: 12.5px;
+    font-weight: 400;
+    line-height: 1.5;
+    text-align: left;
+    padding: 12px 14px;
+    border-radius: 12px;
+    box-shadow: 0 12px 28px -10px rgba(90, 70, 50, .6);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .16s, transform .16s;
+    z-index: 10;
+    pointer-events: none;
+  }
+  .tooltip strong { color: #f4c98a; font-weight: 700; }
+  .tooltip::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 7px solid transparent;
+    border-top-color: var(--cocoa);
+  }
+  .info:hover .tooltip, .info:focus .tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Custom dropdown */
+  .select-wrap { position: relative; display: inline-flex; align-items: center; }
+  select {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    padding: 10px 38px 10px 14px;
+    border-radius: 11px;
+    border: 1.5px solid var(--border);
+    background: #fffefb;
+    color: var(--cocoa);
+    font-size: 14px;
+    font-family: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  select:hover { border-color: var(--crust); }
+  select:focus { border-color: var(--crust); box-shadow: 0 0 0 4px rgba(201, 154, 91, .18); }
+  .select-wrap::after {
+    content: "";
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid var(--crust-deep);
+    border-bottom: 2px solid var(--crust-deep);
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
+  }
+  /* Toggle switch */
+  .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute;
+    inset: 0;
+    background: var(--cream-deep);
+    border: 1.5px solid var(--border);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background .18s, border-color .18s;
+  }
+  .slider::before {
+    content: "";
+    position: absolute;
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(90, 70, 50, .35);
+    transition: transform .18s;
+  }
+  .switch input:checked + .slider { background: var(--pink); border-color: var(--pink-deep); }
+  .switch input:checked + .slider::before { transform: translateY(-50%) translateX(20px); }
+  .switch input:focus-visible + .slider { box-shadow: 0 0 0 4px rgba(217, 128, 121, .25); }
+
+  button {
+    width: 100%;
+    padding: 15px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(180deg, var(--pink) 0%, var(--pink-deep) 100%);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 400;
+    font-family: inherit;
+    cursor: pointer;
+    box-shadow: 0 8px 18px -8px rgba(217, 128, 121, .85);
+    transition: transform .12s, box-shadow .12s, opacity .15s;
+  }
+  button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 12px 22px -8px rgba(217, 128, 121, .95); }
+  button:active:not(:disabled) { transform: translateY(0); }
+  button:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+  footer {
+    text-align: center;
+    margin-top: 18px;
+    font-size: 12px;
+    color: #c3b291;
+    font-weight: 400;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .tagline { display: inline-flex; align-items: center; gap: 6px; }
+  .tagline svg { width: 14px; height: 14px; }
+  .tagline .heart { color: var(--pink-deep); }
+  .credits {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #b7a583;
+    text-decoration: none;
+    transition: color .15s;
+  }
+  .credits:hover { color: var(--pink-deep); }
+  .credits svg { width: 15px; height: 15px; }
+  button svg { width: 18px; height: 18px; vertical-align: -4px; margin-right: 4px; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">🥐 fresh &amp; free</div>
+    <h1>FFQRCG</h1>
+    <p class="sub">Free Fucking QR Code Generator — paste a link, bake your SVG.</p>
+
+    <label for="url">Link or text</label>
+    <input type="text" id="url" placeholder="https://example.com" autocomplete="off" spellcheck="false">
+
+    <div class="preview" id="preview">
+      <span class="placeholder"><span class="em">🥖</span>Your QR code comes out of the oven here</span>
+    </div>
+
+    <div class="row">
+      <div class="label-wrap">
+        <label for="ecc">Error correction</label>
+        <span class="info" tabindex="0" aria-label="What is error correction?">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11.5" x2="12" y2="16.5"/><circle cx="12" cy="7.75" r="1" fill="currentColor" stroke="none"/></svg>
+          <span class="tooltip">
+            The higher the level, the more the QR resists scratches, small prints, or a logo placed on top — but it gets denser (more squares) for the same link.
+          </span>
+        </span>
+      </div>
+      <div class="select-wrap">
+        <select id="ecc">
+          <option value="L">Low (L)</option>
+          <option value="M" selected>Medium (M)</option>
+          <option value="Q">Quartile (Q)</option>
+          <option value="H">High (H)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <label for="invert">Invert colors</label>
+      <label class="switch">
+        <input type="checkbox" id="invert">
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <button id="download" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10.5l5 5 5-5"/><path d="M4 20h16"/></svg>Download SVG</button>
+    <footer>
+      <span class="tagline"><svg class="heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-9.3-8.8C1.3 8.2 2.7 4.8 6 4.8c2 0 3.2 1.2 4 2.4.8-1.2 2-2.4 4-2.4 3.3 0 4.7 3.4 3.3 6.4C19 15.6 12 20 12 20z"/></svg>No tracking · no cost · freshly baked</span>
+      <a class="credits" href="https://akveo.github.io/eva-icons/" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M9 14.4L7.5 21l4.5-2.6L16.5 21 15 14.4"/></svg>Icons by Eva Icons
+      </a>
+    </footer>
+  </div>
+
+<script>
+  const input = document.getElementById('url');
+  const eccSel = document.getElementById('ecc');
+  const invertChk = document.getElementById('invert');
+  const preview = document.getElementById('preview');
+  const downloadBtn = document.getElementById('download');
+  let currentSvg = '';
+
+  function buildSvg(text, ecc, invert) {
+    const qr = qrcode(0, ecc);      // 0 = auto version
+    qr.addData(text);
+    qr.make();
+    const count = qr.getModuleCount();
+    const margin = 4;               // quiet zone in modules
+    const size = count + margin * 2;
+    const bg = invert ? '#000000' : '#ffffff';
+    const fg = invert ? '#ffffff' : '#000000';
+    let rects = '';
+    for (let r = 0; r < count; r++) {
+      for (let c = 0; c < count; c++) {
+        if (qr.isDark(r, c)) {
+          rects += `<rect x="${c + margin}" y="${r + margin}" width="1" height="1"/>`;
+        }
+      }
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges">` +
+           `<rect width="${size}" height="${size}" fill="${bg}"/>` +
+           `<g fill="${fg}">${rects}</g></svg>`;
+  }
+
+  function render() {
+    const text = input.value.trim();
+    if (!text) {
+      preview.innerHTML = '<span class="placeholder"><span class="em">🥖</span>Your QR code comes out of the oven here</span>';
+      downloadBtn.disabled = true;
+      currentSvg = '';
+      return;
+    }
+    try {
+      currentSvg = buildSvg(text, eccSel.value, invertChk.checked);
+      preview.innerHTML = currentSvg;
+      downloadBtn.disabled = false;
+    } catch (e) {
+      preview.innerHTML = '<span class="placeholder"><span class="em">🔥</span>Text too long for this level</span>';
+      downloadBtn.disabled = true;
+      currentSvg = '';
+    }
+  }
+
+  function download() {
+    if (!currentSvg) return;
+    const blob = new Blob([currentSvg], { type: 'image/svg+xml' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'qrcode.svg';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  input.addEventListener('input', render);
+  eccSel.addEventListener('change', render);
+  invertChk.addEventListener('change', render);
+  downloadBtn.addEventListener('click', download);
+</script>
+</body>
+</html>
